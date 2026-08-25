@@ -1,0 +1,1373 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Image Shatter Lab</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f5f5f5;
+        --panel-bg: #fff;
+        --panel-2: #f5f5f5;
+        --border: #e0e0e0;
+        --text: #1a1a1a;
+        --muted: #888;
+        --accent: #39ff14;
+        --accent-2: #39ff14;
+        --accent-soft: rgba(57, 255, 20, 0.08);
+        --header-bg: #fff;
+        --canvas-bg: #eee;
+        --shadow: rgba(0, 0, 0, 0.12);
+        --header-h: 44px;
+        --line: var(--border);
+      }
+
+      [data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #141414;
+        --panel-bg: #1e1e1e;
+        --panel-2: #141414;
+        --border: #2a2a2a;
+        --text: #f0f0f0;
+        --muted: #666;
+        --accent: #39ff14;
+        --accent-2: #39ff14;
+        --accent-soft: rgba(57, 255, 20, 0.07);
+        --header-bg: #0e0e0e;
+        --canvas-bg: #1a1a1a;
+        --shadow: rgba(0, 0, 0, 0.34);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          Outfit, Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        font-size: 13px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      button,
+      input,
+      select {
+        font: inherit;
+      }
+
+      .app {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+      }
+
+      .app-header {
+        height: var(--header-h);
+        background: var(--header-bg);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 16px;
+        flex-shrink: 0;
+        z-index: 10;
+      }
+
+      .sidebar {
+        width: 300px;
+        flex-shrink: 0;
+        border-right: 1px solid var(--border);
+        background: var(--panel-bg);
+        padding: 0;
+        overflow-y: auto;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 0;
+        margin: 0;
+        font-size: 16px;
+        font-weight: 500;
+        letter-spacing: -0.3px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 500;
+        line-height: 1;
+        letter-spacing: 0;
+      }
+
+      .brand-it {
+        color: var(--accent);
+      }
+
+      .header-spacer {
+        flex: 1;
+      }
+
+      .version {
+        padding: 0 7px;
+        height: 24px;
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        color: var(--muted);
+        font-size: 11px;
+        white-space: nowrap;
+      }
+
+      .toolbar {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+
+      .file {
+        position: relative;
+        display: grid;
+        place-items: center;
+        height: 32px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: none;
+        color: var(--text);
+        font-size: 12px;
+        cursor: pointer;
+        overflow: hidden;
+        transition: border-color 0.15s, color 0.15s, background 0.15s;
+      }
+
+      .file input {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+
+      .btn {
+        min-height: 28px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: none;
+        color: var(--text);
+        padding: 6px 10px;
+        font-size: 12px;
+        cursor: pointer;
+        transition: border-color 0.15s, color 0.15s, background 0.15s;
+      }
+
+      .btn:hover,
+      .file:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      .btn.primary {
+        border-color: var(--accent);
+        color: var(--accent);
+        background: var(--accent-soft);
+      }
+
+      .section {
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .section:first-of-type {
+        border-top: 0;
+      }
+
+      .section-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        color: var(--muted);
+        font-size: 10px;
+        font-weight: 500;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .preset-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .preset {
+        height: 32px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: none;
+        color: var(--text);
+        font-size: 12px;
+        cursor: pointer;
+        transition: border-color 0.15s, color 0.15s, background 0.15s;
+      }
+
+      .preset:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      .preset.active {
+        border-color: var(--accent);
+        color: var(--accent);
+        background: var(--accent-soft);
+      }
+
+      .control {
+        display: grid;
+        grid-template-columns: 74px minmax(0, 1fr) 34px;
+        align-items: center;
+        gap: 8px;
+        min-height: 30px;
+        margin: 8px 0;
+      }
+
+      label {
+        color: var(--text);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      .value {
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+        font-size: 12px;
+      }
+
+      input[type="range"] {
+        width: 100%;
+        accent-color: var(--accent);
+      }
+
+      input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--accent-2);
+      }
+
+      select {
+        width: 100%;
+        height: 28px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--panel-2);
+        color: var(--text);
+        padding: 0 8px;
+        font-size: 12px;
+        outline: none;
+      }
+
+      .stage-wrap {
+        display: grid;
+        grid-template-rows: auto 1fr;
+        min-width: 0;
+        flex: 1;
+        min-height: 0;
+        background: var(--canvas-bg);
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 18px 24px;
+        border-bottom: 1px solid var(--border);
+        background: var(--header-bg);
+      }
+
+      .status {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .coords {
+        color: var(--accent);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .stage {
+        display: grid;
+        place-items: center;
+        min-width: 0;
+        min-height: 0;
+        padding: 24px;
+      }
+
+      .canvas-shell {
+        position: relative;
+        width: min(100%, 1120px);
+        background:
+          linear-gradient(45deg, rgba(128, 128, 128, 0.09) 25%, transparent 25%),
+          linear-gradient(-45deg, rgba(128, 128, 128, 0.09) 25%, transparent 25%),
+          linear-gradient(45deg, transparent 75%, rgba(128, 128, 128, 0.09) 75%),
+          linear-gradient(-45deg, transparent 75%, rgba(128, 128, 128, 0.09) 75%);
+        background-position:
+          0 0,
+          0 12px,
+          12px -12px,
+          -12px 0;
+        background-size: 24px 24px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        box-shadow: 0 14px 34px var(--shadow);
+        overflow: hidden;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        cursor: crosshair;
+      }
+
+      .empty {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        pointer-events: none;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .hint {
+        max-width: 700px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.55;
+      }
+
+      @media (max-width: 900px) {
+        .app {
+          flex-direction: column;
+        }
+
+        .sidebar {
+          width: 100%;
+          border-right: 0;
+          border-bottom: 1px solid var(--border);
+          max-height: 45vh;
+        }
+
+        .stage-wrap {
+          min-height: 68vh;
+        }
+
+        .control {
+          grid-template-columns: 82px minmax(0, 1fr) 34px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="brand">Image Shatter<span class="brand-it">Lab</span></div>
+      <button class="btn" id="themeBtn" type="button" aria-label="Toggle theme">bright</button>
+      <span class="version">MVP 0.1</span>
+      <div class="header-spacer"></div>
+      <button id="headerExportBtn" class="btn primary" type="button">Export PNG</button>
+    </header>
+    <main class="app">
+      <aside class="sidebar">
+        <div class="section">
+          <div class="section-title">Actions</div>
+          <div class="toolbar">
+            <label class="file">
+              Upload
+              <input id="fileInput" type="file" accept="image/*" />
+            </label>
+            <button id="exportBtn" class="btn primary" type="button">Export PNG</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Presets</div>
+          <div class="preset-grid">
+            <button class="preset active" type="button" data-preset="glass">Glass</button>
+            <button class="preset" type="button" data-preset="recursive">Recursive Dither</button>
+            <button class="preset" type="button" data-preset="halftone">Halftone Glass</button>
+            <button class="preset" type="button" data-preset="poster">Poster Shatter</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Artboard</div>
+          <div class="control">
+            <label for="artboard">Ratio</label>
+            <select id="artboard">
+              <option value="original">Original</option>
+              <option value="1:1">1:1</option>
+              <option value="4:5">4:5</option>
+              <option value="3:4">3:4</option>
+              <option value="4:3">4:3</option>
+              <option value="16:9">16:9</option>
+              <option value="9:16">9:16</option>
+            </select>
+            <span></span>
+          </div>
+          <div class="control">
+            <label for="imageScale">Image Scale</label>
+            <input id="imageScale" type="range" min="20" max="180" value="100" />
+            <span class="value" data-value="imageScale">100</span>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Fracture</div>
+          <div class="control">
+            <label for="resetHits">Hit Points</label>
+            <button id="resetHits" class="btn" type="button">Clear</button>
+            <span class="value">max 3</span>
+          </div>
+          <div class="control">
+            <label for="cracks">Cracks</label>
+            <input id="cracks" type="range" min="6" max="32" value="18" />
+            <span class="value" data-value="cracks">18</span>
+          </div>
+          <div class="control">
+            <label for="length">Length</label>
+            <input id="length" type="range" min="35" max="120" value="92" />
+            <span class="value" data-value="length">92</span>
+          </div>
+          <div class="control">
+            <label for="branch">Branch</label>
+            <input id="branch" type="range" min="0" max="100" value="34" />
+            <span class="value" data-value="branch">34</span>
+          </div>
+          <div class="control">
+            <label for="webbing">Webbing</label>
+            <input id="webbing" type="range" min="0" max="100" value="64" />
+            <span class="value" data-value="webbing">64</span>
+          </div>
+          <div class="control">
+            <label for="fragments">Fragments</label>
+            <input id="fragments" type="range" min="24" max="130" value="72" />
+            <span class="value" data-value="fragments">72</span>
+          </div>
+          <div class="control">
+            <label for="gap">Gap</label>
+            <input id="gap" type="range" min="0" max="10" value="3" />
+            <span class="value" data-value="gap">3</span>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Fragment Motion</div>
+          <div class="control">
+            <label for="shift">Shift</label>
+            <input id="shift" type="range" min="0" max="46" value="18" />
+            <span class="value" data-value="shift">18</span>
+          </div>
+          <div class="control">
+            <label for="rotate">Rotate</label>
+            <input id="rotate" type="range" min="0" max="18" value="7" />
+            <span class="value" data-value="rotate">7</span>
+          </div>
+          <div class="control">
+            <label for="highlight">Highlight</label>
+            <input id="highlight" type="range" min="0" max="100" value="62" />
+            <span class="value" data-value="highlight">62</span>
+          </div>
+          <div class="control">
+            <label for="crackLines">Crack Lines</label>
+            <input id="crackLines" type="checkbox" />
+            <span class="value">off</span>
+          </div>
+          <div class="control">
+            <label for="decay">Decay</label>
+            <input id="decay" type="range" min="0" max="100" value="44" />
+            <span class="value" data-value="decay">44</span>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Image Loss</div>
+          <div class="control">
+            <label for="effect">Mode</label>
+            <select id="effect">
+              <option value="none">Clean</option>
+              <option value="dither">Bayer Dither</option>
+              <option value="halftone">Halftone</option>
+              <option value="recursive">Recursive</option>
+              <option value="poster">Posterized</option>
+            </select>
+            <span></span>
+          </div>
+          <div class="control">
+            <label for="dither">Dither</label>
+            <input id="dither" type="range" min="0" max="100" value="42" />
+            <span class="value" data-value="dither">42</span>
+          </div>
+          <div class="control">
+            <label for="dot">Dot Size</label>
+            <input id="dot" type="range" min="4" max="28" value="12" />
+            <span class="value" data-value="dot">12</span>
+          </div>
+          <div class="control">
+            <label for="background">Backdrop</label>
+            <select id="background">
+              <option value="black">Black</option>
+              <option value="transparent">Transparent</option>
+              <option value="white">White</option>
+            </select>
+            <span></span>
+          </div>
+        </div>
+
+      </aside>
+
+      <section class="stage-wrap">
+        <div class="topbar">
+          <div class="status">
+            Click the image to set shatterpoint
+            <span id="coords" class="coords">512, 320</span>
+          </div>
+          <div class="hint">The first pass is tuned for a sharp glass break with optional print-decay.</div>
+        </div>
+        <div class="stage">
+          <div class="canvas-shell">
+            <canvas id="canvas" width="1120" height="700"></canvas>
+            <div id="empty" class="empty">Drop in a photo, then click where the image should break.</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const canvas = document.querySelector("#canvas");
+      const canvasShell = document.querySelector(".canvas-shell");
+      const ctx = canvas.getContext("2d");
+      const fileInput = document.querySelector("#fileInput");
+      const exportBtn = document.querySelector("#exportBtn");
+      const headerExportBtn = document.querySelector("#headerExportBtn");
+      const themeBtn = document.querySelector("#themeBtn");
+      const resetHitsBtn = document.querySelector("#resetHits");
+      const empty = document.querySelector("#empty");
+      const coordsEl = document.querySelector("#coords");
+      const inputs = [...document.querySelectorAll("input[type='range'], input[type='checkbox'], select")];
+      const presetButtons = [...document.querySelectorAll(".preset")];
+
+      let W = canvas.width;
+      let H = canvas.height;
+      const MAX_PREVIEW_WIDTH = 1120;
+      const PREVIEW_MARGIN = 150;
+      const state = {
+        image: null,
+        centers: [{ x: W * 0.47, y: H * 0.46 }],
+        seed: 7,
+        artboard: "original",
+        imageScale: 100,
+        cracks: 18,
+        length: 92,
+        branch: 34,
+        webbing: 64,
+        fragments: 72,
+        gap: 3,
+        shift: 18,
+        rotate: 7,
+        highlight: 62,
+        crackLines: false,
+        decay: 44,
+        effect: "none",
+        dither: 42,
+        dot: 12,
+        background: "black",
+      };
+
+      const presets = {
+        glass: {
+          cracks: 18,
+          length: 92,
+          branch: 34,
+          webbing: 64,
+          fragments: 72,
+          gap: 3,
+          shift: 18,
+          rotate: 7,
+          highlight: 62,
+          crackLines: false,
+          decay: 24,
+          effect: "none",
+          dither: 28,
+          dot: 10,
+          background: "black",
+        },
+        recursive: {
+          cracks: 24,
+          length: 110,
+          branch: 52,
+          webbing: 78,
+          fragments: 98,
+          gap: 4,
+          shift: 22,
+          rotate: 9,
+          highlight: 70,
+          crackLines: false,
+          decay: 74,
+          effect: "recursive",
+          dither: 78,
+          dot: 18,
+          background: "black",
+        },
+        halftone: {
+          cracks: 20,
+          length: 96,
+          branch: 42,
+          webbing: 70,
+          fragments: 82,
+          gap: 3,
+          shift: 16,
+          rotate: 12,
+          highlight: 56,
+          crackLines: false,
+          decay: 60,
+          effect: "halftone",
+          dither: 44,
+          dot: 14,
+          background: "white",
+        },
+        poster: {
+          cracks: 14,
+          length: 82,
+          branch: 20,
+          webbing: 48,
+          fragments: 58,
+          gap: 5,
+          shift: 28,
+          rotate: 6,
+          highlight: 48,
+          crackLines: false,
+          decay: 84,
+          effect: "poster",
+          dither: 36,
+          dot: 20,
+          background: "transparent",
+        },
+      };
+
+      const ratios = {
+        "1:1": [1, 1],
+        "4:5": [4, 5],
+        "3:4": [3, 4],
+        "4:3": [4, 3],
+        "16:9": [16, 9],
+        "9:16": [9, 16],
+      };
+
+      function setTheme(theme) {
+        document.documentElement.dataset.theme = theme;
+        themeBtn.textContent = theme === "dark" ? "dark" : "bright";
+        localStorage.setItem("image-shatter-theme", theme);
+      }
+
+      function exportPng() {
+        const link = document.createElement("a");
+        link.download = "image-shatter-lab.png";
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      }
+
+      function rng(seed) {
+        let t = seed + 0x6d2b79f5;
+        return function next() {
+          t += 0x6d2b79f5;
+          let r = Math.imul(t ^ (t >>> 15), 1 | t);
+          r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+          return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function updatePreviewSize() {
+        const sidebarWidth = window.matchMedia("(max-width: 900px)").matches ? 0 : 380;
+        const availableWidth = Math.max(280, window.innerWidth - sidebarWidth - 72);
+        const availableHeight = Math.max(320, window.innerHeight - PREVIEW_MARGIN);
+        const scale = Math.min(1, MAX_PREVIEW_WIDTH / W, availableWidth / W, availableHeight / H);
+        canvasShell.style.width = `${Math.max(1, Math.round(W * scale))}px`;
+        canvasShell.style.aspectRatio = `${W} / ${H}`;
+      }
+
+      function setCanvasSize(width, height, resetCenter = true) {
+        W = Math.max(1, Math.round(width));
+        H = Math.max(1, Math.round(height));
+        canvas.width = W;
+        canvas.height = H;
+        if (resetCenter) state.centers = [{ x: W / 2, y: H / 2 }];
+        updateCoords();
+        updatePreviewSize();
+      }
+
+      function updateCoords() {
+        coordsEl.textContent = state.centers
+          .map((point, index) => `${index + 1}:${Math.round(point.x)},${Math.round(point.y)}`)
+          .join("  ");
+      }
+
+      function getSourceSize() {
+        if (!state.image) return { width: W, height: H };
+        return {
+          width: state.image.naturalWidth || state.image.width,
+          height: state.image.naturalHeight || state.image.height,
+        };
+      }
+
+      function getArtboardSize() {
+        const source = getSourceSize();
+        const ratio = ratios[state.artboard];
+        if (!ratio) return source;
+
+        const targetAspect = ratio[0] / ratio[1];
+        const sourceAspect = source.width / source.height;
+        if (sourceAspect > targetAspect) {
+          return { width: source.width, height: source.width / targetAspect };
+        }
+        return { width: source.height * targetAspect, height: source.height };
+      }
+
+      function updateArtboard(resetCenter = true) {
+        const size = getArtboardSize();
+        setCanvasSize(size.width, size.height, resetCenter);
+      }
+
+      function makeDemoImage() {
+        const c = document.createElement("canvas");
+        c.width = W;
+        c.height = H;
+        const g = c.getContext("2d");
+        const grad = g.createLinearGradient(0, 0, W, H);
+        grad.addColorStop(0, "#e8d8bd");
+        grad.addColorStop(0.32, "#5bc0ae");
+        grad.addColorStop(0.62, "#302b5e");
+        grad.addColorStop(1, "#101116");
+        g.fillStyle = grad;
+        g.fillRect(0, 0, W, H);
+
+        g.globalCompositeOperation = "screen";
+        for (let i = 0; i < 22; i++) {
+          const a = (i / 22) * Math.PI * 2;
+          const x = W * 0.53 + Math.cos(a) * 220;
+          const y = H * 0.48 + Math.sin(a * 1.7) * 180;
+          const r = 48 + (i % 5) * 18;
+          const rg = g.createRadialGradient(x, y, 0, x, y, r);
+          rg.addColorStop(0, "rgba(255,255,255,0.18)");
+          rg.addColorStop(1, "rgba(255,255,255,0)");
+          g.fillStyle = rg;
+          g.beginPath();
+          g.arc(x, y, r, 0, Math.PI * 2);
+          g.fill();
+        }
+
+        g.globalCompositeOperation = "source-over";
+        g.fillStyle = "rgba(11,12,15,0.22)";
+        g.fillRect(0, H * 0.69, W, H * 0.31);
+        g.fillStyle = "#f4f1e8";
+        g.font = "900 104px Inter, sans-serif";
+        g.fillText("SHATTER", 86, 570);
+        g.fillStyle = "#f1c44e";
+        g.font = "700 30px Inter, sans-serif";
+        g.fillText("click-to-break raster experiment", 92, 612);
+        return c;
+      }
+
+      function baseImageCanvas() {
+        const c = document.createElement("canvas");
+        c.width = W;
+        c.height = H;
+        const g = c.getContext("2d");
+        if (!state.image) return c;
+        const source = getSourceSize();
+        const fitScale = Math.min(W / source.width, H / source.height);
+        const scale = fitScale * (state.imageScale / 100);
+        const drawWidth = source.width * scale;
+        const drawHeight = source.height * scale;
+        const x = (W - drawWidth) / 2;
+        const y = (H - drawHeight) / 2;
+        g.drawImage(state.image, x, y, drawWidth, drawHeight);
+        return c;
+      }
+
+      function makeBayer(source, amount) {
+        const c = document.createElement("canvas");
+        c.width = W;
+        c.height = H;
+        const g = c.getContext("2d");
+        g.drawImage(source, 0, 0);
+        const imageData = g.getImageData(0, 0, W, H);
+        const d = imageData.data;
+        const matrix = [
+          [0, 8, 2, 10],
+          [12, 4, 14, 6],
+          [3, 11, 1, 9],
+          [15, 7, 13, 5],
+        ];
+        const strength = amount / 100;
+        for (let y = 0; y < H; y++) {
+          for (let x = 0; x < W; x++) {
+            const i = (y * W + x) * 4;
+            if (d[i + 3] < 1) continue;
+            const lum = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+            const threshold = ((matrix[y % 4][x % 4] + 0.5) / 16) * 255;
+            const mono = lum + (threshold - 128) * strength * 1.55 > 128 ? 255 : 0;
+            d[i] = d[i] * (1 - strength) + mono * strength;
+            d[i + 1] = d[i + 1] * (1 - strength) + mono * strength;
+            d[i + 2] = d[i + 2] * (1 - strength) + mono * strength;
+          }
+        }
+        g.putImageData(imageData, 0, 0);
+        return c;
+      }
+
+      function makePoster(source, levels) {
+        const c = document.createElement("canvas");
+        c.width = W;
+        c.height = H;
+        const g = c.getContext("2d");
+        g.drawImage(source, 0, 0);
+        const imageData = g.getImageData(0, 0, W, H);
+        const d = imageData.data;
+        const step = 255 / Math.max(2, levels - 1);
+        for (let i = 0; i < d.length; i += 4) {
+          d[i] = Math.round(d[i] / step) * step;
+          d[i + 1] = Math.round(d[i + 1] / step) * step;
+          d[i + 2] = Math.round(d[i + 2] / step) * step;
+        }
+        g.putImageData(imageData, 0, 0);
+        return c;
+      }
+
+      function makeHalftone(source, dotSize, angle, contrast) {
+        const c = document.createElement("canvas");
+        c.width = W;
+        c.height = H;
+        const g = c.getContext("2d");
+        g.fillStyle = state.background === "white" ? "#fff" : "#07080a";
+        g.fillRect(0, 0, W, H);
+        const temp = document.createElement("canvas");
+        temp.width = W;
+        temp.height = H;
+        const tg = temp.getContext("2d");
+        tg.drawImage(source, 0, 0);
+        const pixels = tg.getImageData(0, 0, W, H).data;
+        const cx = W / 2;
+        const cy = H / 2;
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        const size = Math.max(4, dotSize);
+        g.fillStyle = state.background === "white" ? "#111" : "#f4f1e8";
+        for (let gy = -H; gy < H * 2; gy += size) {
+          for (let gx = -W; gx < W * 2; gx += size) {
+            const rx = cx + (gx - cx) * cos - (gy - cy) * sin;
+            const ry = cy + (gx - cx) * sin + (gy - cy) * cos;
+            if (rx < 0 || ry < 0 || rx >= W || ry >= H) continue;
+            const i = ((Math.floor(ry) * W + Math.floor(rx)) * 4) | 0;
+            if (pixels[i + 3] < 10) continue;
+            const lum = pixels[i] * 0.299 + pixels[i + 1] * 0.587 + pixels[i + 2] * 0.114;
+            const radius = ((255 - lum) / 255) * (size * 0.52) * contrast;
+            if (radius < 0.7) continue;
+            g.beginPath();
+            g.arc(rx, ry, radius, 0, Math.PI * 2);
+            g.fill();
+          }
+        }
+        return c;
+      }
+
+      function polygonCentroid(poly) {
+        let x = 0;
+        let y = 0;
+        for (const p of poly) {
+          x += p.x;
+          y += p.y;
+        }
+        return { x: x / poly.length, y: y / poly.length };
+      }
+
+      function clipPolygon(poly, a, b, c) {
+        const out = [];
+        for (let i = 0; i < poly.length; i++) {
+          const p = poly[i];
+          const q = poly[(i + 1) % poly.length];
+          const pin = a * p.x + b * p.y <= c;
+          const qin = a * q.x + b * q.y <= c;
+          if (pin && qin) {
+            out.push(q);
+          } else if (pin && !qin) {
+            out.push(intersect(p, q, a, b, c));
+          } else if (!pin && qin) {
+            out.push(intersect(p, q, a, b, c), q);
+          }
+        }
+        return out.filter(Boolean);
+      }
+
+      function intersect(p, q, a, b, c) {
+        const dx = q.x - p.x;
+        const dy = q.y - p.y;
+        const denom = a * dx + b * dy;
+        if (Math.abs(denom) < 0.00001) return p;
+        const t = (c - a * p.x - b * p.y) / denom;
+        return { x: p.x + dx * t, y: p.y + dy * t };
+      }
+
+      function voronoiCells(points) {
+        const bounds = [
+          { x: 0, y: 0 },
+          { x: W, y: 0 },
+          { x: W, y: H },
+          { x: 0, y: H },
+        ];
+        const cells = [];
+        for (let i = 0; i < points.length; i++) {
+          let poly = bounds.slice();
+          const p = points[i];
+          for (let j = 0; j < points.length; j++) {
+            if (i === j) continue;
+            const q = points[j];
+            const a = q.x - p.x;
+            const b = q.y - p.y;
+            const c = (q.x * q.x + q.y * q.y - p.x * p.x - p.y * p.y) / 2;
+            poly = clipPolygon(poly, a, b, c);
+            if (poly.length < 3) break;
+          }
+          if (poly.length >= 3) cells.push({ seed: p, poly, id: i });
+        }
+        return cells;
+      }
+
+      function nearestCenter(point) {
+        let nearest = state.centers[0];
+        let distance = Infinity;
+        for (const center of state.centers) {
+          const current = Math.hypot(point.x - center.x, point.y - center.y);
+          if (current < distance) {
+            nearest = center;
+            distance = current;
+          }
+        }
+        return { center: nearest, distance };
+      }
+
+      function pointAlongLine(line, t) {
+        const clamped = Math.max(0, Math.min(1, t));
+        const target = clamped * (line.length - 1);
+        const index = Math.max(0, Math.min(line.length - 2, Math.floor(target)));
+        const local = target - index;
+        const a = line[index];
+        const b = line[index + 1];
+        return {
+          x: a.x + (b.x - a.x) * local,
+          y: a.y + (b.y - a.y) * local,
+        };
+      }
+
+      function makeRingSegment(a, b, center, random, looseness) {
+        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        const dx = mid.x - center.x;
+        const dy = mid.y - center.y;
+        const len = Math.max(1, Math.hypot(dx, dy));
+        const tangent = { x: -dy / len, y: dx / len };
+        const bulge = (random() - 0.5) * looseness;
+        return [
+          a,
+          {
+            x: mid.x + tangent.x * bulge + (random() - 0.5) * looseness * 0.42,
+            y: mid.y + tangent.y * bulge + (random() - 0.5) * looseness * 0.42,
+          },
+          b,
+        ];
+      }
+
+      function makeCracksForCenter(center, random, countScale = 1) {
+        const lines = [];
+        const total = Math.max(4, Math.round(state.cracks * countScale));
+        const spokes = [];
+        for (let i = 0; i < total; i++) {
+          const base = (i / total) * Math.PI * 2 + (random() - 0.5) * 0.28;
+          const maxLen = (Math.min(W, H) * state.length) / 100;
+          const steps = 5 + Math.floor(random() * 5);
+          const pts = [{ ...center }];
+          let angle = base;
+          for (let s = 1; s <= steps; s++) {
+            const t = s / steps;
+            angle += (random() - 0.5) * 0.24;
+            const len = maxLen * t * (0.5 + random() * 0.7);
+            pts.push({
+              x: center.x + Math.cos(angle) * len + (random() - 0.5) * 22 * t,
+              y: center.y + Math.sin(angle) * len + (random() - 0.5) * 22 * t,
+            });
+          }
+          lines.push(pts);
+          spokes.push(pts);
+          if (random() * 100 < state.branch) {
+            const startIndex = 2 + Math.floor(random() * Math.max(1, pts.length - 3));
+            const start = pts[startIndex];
+            const branch = [start];
+            const dir = base + (random() > 0.5 ? 1 : -1) * (0.55 + random() * 0.65);
+            const branchSteps = 2 + Math.floor(random() * 4);
+            for (let s = 1; s <= branchSteps; s++) {
+              const t = s / branchSteps;
+              const len = maxLen * 0.22 * t * (0.7 + random());
+              branch.push({
+                x: start.x + Math.cos(dir + (random() - 0.5) * 0.3) * len,
+                y: start.y + Math.sin(dir + (random() - 0.5) * 0.3) * len,
+              });
+            }
+            lines.push(branch);
+          }
+        }
+
+        const webStrength = state.webbing / 100;
+        const ringCount = Math.round(2 + webStrength * 5);
+        const looseness = Math.min(W, H) * (0.008 + webStrength * 0.025);
+        for (let ring = 1; ring <= ringCount; ring++) {
+          const t = ring / (ringCount + 1);
+          const ringBreakChance = 0.2 + (1 - webStrength) * 0.38 + t * 0.12;
+          for (let i = 0; i < spokes.length; i++) {
+            if (random() < ringBreakChance) continue;
+            const current = pointAlongLine(spokes[i], t + (random() - 0.5) * 0.045);
+            const next = pointAlongLine(spokes[(i + 1) % spokes.length], t + (random() - 0.5) * 0.045);
+            lines.push(makeRingSegment(current, next, center, random, looseness * (0.7 + t)));
+          }
+        }
+
+        const tangents = Math.round(total * webStrength * 0.42);
+        for (let i = 0; i < tangents; i++) {
+          const spoke = spokes[Math.floor(random() * spokes.length)];
+          const start = pointAlongLine(spoke, 0.18 + random() * 0.68);
+          const dx = start.x - center.x;
+          const dy = start.y - center.y;
+          const len = Math.max(1, Math.hypot(dx, dy));
+          const side = random() > 0.5 ? 1 : -1;
+          const tangentAngle = Math.atan2(dy, dx) + side * (Math.PI / 2 + (random() - 0.5) * 0.45);
+          const tangentLen = Math.min(W, H) * (0.035 + random() * 0.085) * webStrength;
+          lines.push([
+            start,
+            {
+              x: start.x + Math.cos(tangentAngle) * tangentLen * 0.55,
+              y: start.y + Math.sin(tangentAngle) * tangentLen * 0.55,
+            },
+            {
+              x: start.x + Math.cos(tangentAngle + (random() - 0.5) * 0.32) * tangentLen,
+              y: start.y + Math.sin(tangentAngle + (random() - 0.5) * 0.32) * tangentLen,
+            },
+          ]);
+        }
+        return lines;
+      }
+
+      function pointsFromCracks(lines, random) {
+        const points = state.centers.map((center) => ({ ...center }));
+        for (const line of lines) {
+          for (const p of line) {
+            points.push({
+              x: Math.max(0, Math.min(W, p.x + (random() - 0.5) * 34)),
+              y: Math.max(0, Math.min(H, p.y + (random() - 0.5) * 34)),
+            });
+          }
+        }
+        if (points.length > state.fragments) {
+          const fixed = points.slice(0, state.centers.length);
+          const rest = points.slice(state.centers.length);
+          for (let i = rest.length - 1; i > 0; i--) {
+            const j = Math.floor(random() * (i + 1));
+            [rest[i], rest[j]] = [rest[j], rest[i]];
+          }
+          return fixed.concat(rest.slice(0, Math.max(0, state.fragments - fixed.length)));
+        }
+        while (points.length < state.fragments) {
+          const center = state.centers[Math.floor(random() * state.centers.length)];
+          const angle = random() * Math.PI * 2;
+          const radius = Math.pow(random(), 0.62) * Math.max(W, H) * 0.7;
+          points.push({
+            x: Math.max(0, Math.min(W, center.x + Math.cos(angle) * radius)),
+            y: Math.max(0, Math.min(H, center.y + Math.sin(angle) * radius)),
+          });
+        }
+        return points;
+      }
+
+      function drawPath(g, poly) {
+        g.beginPath();
+        g.moveTo(poly[0].x, poly[0].y);
+        for (let i = 1; i < poly.length; i++) g.lineTo(poly[i].x, poly[i].y);
+        g.closePath();
+      }
+
+      function drawGlassEdge(poly, centroid, center, distanceNorm) {
+        const strength = state.highlight / 100;
+        const rim = Math.max(0.45, state.gap * 0.42);
+        const dx = centroid.x - center.x;
+        const dy = centroid.y - center.y;
+        const len = Math.max(1, Math.hypot(dx, dy));
+        const nx = dx / len;
+        const ny = dy / len;
+        const light = ctx.createLinearGradient(
+          centroid.x - nx * 32,
+          centroid.y - ny * 32,
+          centroid.x + nx * 46,
+          centroid.y + ny * 46,
+        );
+        light.addColorStop(0, `rgba(255,255,255,${0.08 + strength * 0.34})`);
+        light.addColorStop(0.36, `rgba(190,255,238,${0.05 + strength * 0.16})`);
+        light.addColorStop(1, `rgba(255,255,255,${0.01 + strength * 0.05})`);
+
+        drawPath(ctx, poly);
+        ctx.shadowColor = "rgba(0,0,0,0.42)";
+        ctx.shadowBlur = 8 + state.gap * 1.6;
+        ctx.shadowOffsetX = nx * 1.8;
+        ctx.shadowOffsetY = ny * 1.8;
+        ctx.strokeStyle = state.background === "white" ? "rgba(20,22,26,0.28)" : "rgba(0,0,0,0.48)";
+        ctx.lineWidth = Math.max(1, state.gap * 0.9 + 0.8);
+        ctx.stroke();
+
+        ctx.shadowColor = "transparent";
+        drawPath(ctx, poly);
+        ctx.strokeStyle = light;
+        ctx.lineWidth = rim;
+        ctx.stroke();
+
+        if (strength > 0.18 && distanceNorm < 0.82) {
+          ctx.save();
+          drawPath(ctx, poly);
+          ctx.clip();
+          ctx.globalCompositeOperation = "screen";
+          ctx.globalAlpha = Math.min(0.26, strength * (1 - distanceNorm * 0.55));
+          ctx.strokeStyle = "rgba(255,255,255,0.72)";
+          ctx.lineWidth = Math.max(0.35, rim * 0.42);
+          ctx.translate(-ny * 1.2, nx * 1.2);
+          drawPath(ctx, poly);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function chooseTexture(textures, distanceNorm, id) {
+        if (state.effect === "none") return textures.base;
+        if (state.effect === "dither") return textures.dither;
+        if (state.effect === "halftone") return textures.halftone[id % textures.halftone.length];
+        if (state.effect === "poster") return distanceNorm > 0.45 ? textures.poster2 : textures.poster1;
+        if (state.effect === "recursive") {
+          if (distanceNorm < 0.25) return textures.base;
+          if (distanceNorm < 0.48) return textures.ditherSoft;
+          if (distanceNorm < 0.72) return textures.dither;
+          return textures.halftone[id % textures.halftone.length];
+        }
+        return textures.base;
+      }
+
+      function render() {
+        empty.style.display = state.image ? "none" : "grid";
+        const random = rng(state.seed);
+        const base = baseImageCanvas();
+        const textures = {
+          base,
+          ditherSoft: makeBayer(base, Math.max(10, state.dither * 0.42)),
+          dither: makeBayer(base, state.dither),
+          poster1: makePoster(base, 5),
+          poster2: makePoster(base, 3),
+          halftone: [
+            makeHalftone(base, state.dot, 0.18, 1.05),
+            makeHalftone(base, state.dot * 1.2, 0.78, 1.0),
+            makeHalftone(base, state.dot * 0.9, -0.52, 1.12),
+          ],
+        };
+        const countScale = state.centers.length > 1 ? 0.7 : 1;
+        const lines = state.centers.flatMap((center) => makeCracksForCenter(center, random, countScale));
+        const points = pointsFromCracks(lines, random);
+        const cells = voronoiCells(points);
+
+        ctx.clearRect(0, 0, W, H);
+        if (state.background === "black") {
+          ctx.fillStyle = "#07080a";
+          ctx.fillRect(0, 0, W, H);
+        } else if (state.background === "white") {
+          ctx.fillStyle = "#f5f1e8";
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        const maxDist = Math.hypot(W, H) * 0.58;
+        for (const cell of cells) {
+          const centroid = polygonCentroid(cell.poly);
+          const nearest = nearestCenter(centroid);
+          const dx = centroid.x - nearest.center.x;
+          const dy = centroid.y - nearest.center.y;
+          const dist = nearest.distance;
+          const dn = Math.min(1, dist / maxDist);
+          const scatter = (state.shift * (0.18 + dn * 0.95) * (0.45 + random())) / 1.8;
+          const angle = Math.atan2(dy, dx);
+          const tx = Math.cos(angle) * scatter;
+          const ty = Math.sin(angle) * scatter;
+          const rot = ((random() - 0.5) * state.rotate * Math.PI) / 90;
+          const alpha = Math.max(0.22, 1 - dn * (state.decay / 170));
+          const texture = chooseTexture(textures, dn, cell.id);
+
+          ctx.save();
+          ctx.translate(centroid.x + tx, centroid.y + ty);
+          ctx.rotate(rot);
+          ctx.translate(-centroid.x, -centroid.y);
+          ctx.globalAlpha = alpha;
+          drawPath(ctx, cell.poly);
+          ctx.clip();
+          ctx.drawImage(texture, 0, 0);
+          if (state.gap > 0) {
+            ctx.globalAlpha = 0.05 + state.highlight / 620;
+            ctx.fillStyle = "rgba(255,255,255,0.06)";
+            ctx.fillRect(0, 0, W, H);
+          }
+          ctx.globalAlpha = 1;
+          drawGlassEdge(cell.poly, centroid, nearest.center, dn);
+          ctx.restore();
+        }
+
+        if (state.crackLines) drawCrackOverlay(lines);
+      }
+
+      function drawCrackOverlay(lines) {
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        for (const line of lines) {
+          ctx.beginPath();
+          ctx.moveTo(line[0].x, line[0].y);
+          for (let i = 1; i < line.length; i++) ctx.lineTo(line[i].x, line[i].y);
+          ctx.strokeStyle = state.background === "white" ? "rgba(7,8,10,0.38)" : "rgba(0,0,0,0.58)";
+          ctx.lineWidth = state.gap + 3;
+          ctx.stroke();
+
+          ctx.strokeStyle = `rgba(255,255,255,${0.22 + state.highlight / 180})`;
+          ctx.lineWidth = Math.max(0.8, state.gap * 0.46);
+          ctx.stroke();
+
+          ctx.strokeStyle = "rgba(85,199,173,0.28)";
+          ctx.lineWidth = Math.max(0.5, state.gap * 0.24);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function syncStateFromControls() {
+        for (const input of inputs) {
+          if (input.type === "checkbox") {
+            state[input.id] = input.checked;
+            const value = input.parentElement.querySelector(".value");
+            if (value) value.textContent = input.checked ? "on" : "off";
+          } else if (input.type === "range") {
+            state[input.id] = Number(input.value);
+            const value = document.querySelector(`[data-value='${input.id}']`);
+            if (value) value.textContent = input.value;
+          } else {
+            state[input.id] = input.value;
+          }
+        }
+      }
+
+      function applyPreset(name) {
+        Object.assign(state, presets[name]);
+        for (const [key, value] of Object.entries(presets[name])) {
+          const input = document.querySelector(`#${key}`);
+          if (input && input.type === "checkbox") {
+            input.checked = value;
+          } else if (input) {
+            input.value = value;
+          }
+        }
+        presetButtons.forEach((button) => button.classList.toggle("active", button.dataset.preset === name));
+        syncStateFromControls();
+        state.seed++;
+        render();
+      }
+
+      function loadImageFromFile(file) {
+        const img = new Image();
+        img.onload = () => {
+          state.image = img;
+          updateArtboard();
+          state.seed++;
+          render();
+        };
+        img.src = URL.createObjectURL(file);
+      }
+
+      function pointFromEvent(event) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: ((event.clientX - rect.left) / rect.width) * W,
+          y: ((event.clientY - rect.top) / rect.height) * H,
+        };
+      }
+
+      canvas.addEventListener("click", (event) => {
+        const point = pointFromEvent(event);
+        state.centers.push(point);
+        if (state.centers.length > 3) state.centers.shift();
+        updateCoords();
+        state.seed = Math.floor(Date.now() % 100000);
+        render();
+      });
+
+      fileInput.addEventListener("change", (event) => {
+        const file = event.target.files && event.target.files[0];
+        if (file) loadImageFromFile(file);
+      });
+
+      resetHitsBtn.addEventListener("click", () => {
+        state.centers = [{ x: W / 2, y: H / 2 }];
+        updateCoords();
+        state.seed++;
+        render();
+      });
+
+      inputs.forEach((input) => {
+        input.addEventListener("input", () => {
+          syncStateFromControls();
+          if (input.id === "artboard") updateArtboard();
+          render();
+        });
+      });
+
+      presetButtons.forEach((button) => {
+        button.addEventListener("click", () => applyPreset(button.dataset.preset));
+      });
+
+      exportBtn.addEventListener("click", exportPng);
+      headerExportBtn.addEventListener("click", exportPng);
+      themeBtn.addEventListener("click", () => {
+        setTheme(document.documentElement.dataset.theme === "dark" ? "bright" : "dark");
+      });
+
+      setTheme(localStorage.getItem("image-shatter-theme") || "bright");
+      window.addEventListener("resize", updatePreviewSize);
+      setCanvasSize(canvas.width, canvas.height);
+      state.image = makeDemoImage();
+      syncStateFromControls();
+      updateArtboard();
+      render();
+    </script>
+  </body>
+</html>
